@@ -1,15 +1,10 @@
-import io.qameta.allure.Step;
-import io.restassured.RestAssured;
 import io.restassured.response.Response;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import utils.BasicActions;
 
-import static org.hamcrest.CoreMatchers.notNullValue;
-
-public class CreateOrderTest {
+public class CreateOrderTests {
 
     private static Object[][] provideJsonData() {
         return new Object[][]{
@@ -32,10 +27,6 @@ public class CreateOrderTest {
         };
     }
 
-    @BeforeEach
-    public void setUp() {
-        RestAssured.baseURI = "https://qa-scooter.praktikum-services.ru";
-    }
 
     @ParameterizedTest
     @MethodSource("provideJsonData")
@@ -43,14 +34,8 @@ public class CreateOrderTest {
     public void checkCorrectOrderCreate(String json, int expectedResult){
         BasicActions login = new BasicActions();
         Response response = login.createOrder(json);
-        orderCreationAssert(response, expectedResult);
+        CreateOrderSteps.orderCreationAssert(response, expectedResult);
     }
 
-    @Step("Assert POST /api/v1/orders response")
-    public void orderCreationAssert(Response response, int expectedResult){
-        response.then().assertThat().body("track", notNullValue())
-                .and()
-                .statusCode(expectedResult);
-    }
 }
 

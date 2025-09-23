@@ -1,9 +1,9 @@
 import io.qameta.allure.Step;
-import io.restassured.RestAssured;
 import io.restassured.response.Response;
-import org.hamcrest.Matcher;
 import org.junit.jupiter.api.*;
 import utils.BasicActions;
+import utils.CreateUserData;
+import utils.LoginData;
 
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.notNullValue;
@@ -15,48 +15,48 @@ public class LoginTests {
     @BeforeEach
     @Step("Prepare data for test")
     public void setUpAll() {
-        RestAssured.baseURI = "https://qa-scooter.praktikum-services.ru";
-        String createJson = "{\"login\": \"test499\", \"password\": \"321321\", \"firstName\": \"Test\"}";
-        String loginJson = "{\"login\": \"test499\", \"password\": \"321321\"}";
+        CreateUserData createUserData = new CreateUserData("test499", "321321" , "Test");
+        LoginData loginData = new LoginData("test499", "321321");
         BasicActions login = new BasicActions();
-        login.createUser(createJson);
-        id = login.userLogin(loginJson).jsonPath().get("id").toString();
+        login.createUser(createUserData);
+        id = login.userLogin(loginData).jsonPath().get("id").toString();
     }
 
     @Test
     @DisplayName("Check success login")
     public void checkSuccessLogin() {
-        String json = "{\"login\": \"test499\", \"password\": \"321321\"}";
+        LoginData loginData = new LoginData("test499", "321321");
         BasicActions login = new BasicActions();
-        Response response = login.userLogin(json);
-        assertResponse(response, 200, "id", notNullValue());
+        Response response = login.userLogin(loginData);
+        LoginSteps.assertResponse(response, 200, "id", notNullValue());
     }
 
     @Test
     @DisplayName("Check login with incorrect password")
     public void checkLoginWithWrongPassword() {
-        String json = "{\"login\": \"test499\", \"password\": \"32132\"}";
+        LoginData loginData = new LoginData("test499", "32132");
         BasicActions login = new BasicActions();
-        Response response = login.userLogin(json);
-        assertResponse(response, 404, "message", equalTo("Учетная запись не найдена"));
+        Response response = login.userLogin(loginData);
+        LoginSteps.assertResponse(response, 404, "message", equalTo("Учетная запись не найдена"));
     }
 
     @Test
     @DisplayName("Check login without Login/password")
     public void checkLoginWithoutLoginOrPassword() {
-        String json = "{\"login\": \"\", \"password\": \"321321\"}";
+        //String json = "{\"login\": \"\", \"password\": \"321321\"}";
+        LoginData loginData = new LoginData(null, "321321");
         BasicActions login = new BasicActions();
-        Response response = login.userLogin(json);
-        assertResponse(response, 400, "message", equalTo("Недостаточно данных для входа"));
+        Response response = login.userLogin(loginData);
+        LoginSteps.assertResponse(response, 400, "message", equalTo("Недостаточно данных для входа"));
     }
 
     @Test
     @DisplayName("Check non-existent login")
     public void checkWrongUserLogin() {
-        String json = "{\"login\": \"test9191\", \"password\": \"321321\"}";
+        LoginData loginData = new LoginData("test9191", "321321");
         BasicActions login = new BasicActions();
-        Response response = login.userLogin(json);
-        assertResponse(response, 404, "message", equalTo("Учетная запись не найдена"));
+        Response response = login.userLogin(loginData);
+        LoginSteps.assertResponse(response, 404, "message", equalTo("Учетная запись не найдена"));
     }
 
     @AfterEach
@@ -66,12 +66,4 @@ public class LoginTests {
         login.deleteUser(id);
     }
 
-    @Step("Assert POST /api/v1/courier/login response")
-    private void assertResponse(Response response, int expectedStatus, String jsonKey, Matcher<?> matcher) {
-        response.then()
-                .assertThat()
-                .body(jsonKey, matcher)
-                .and()
-                .statusCode(expectedStatus);
-    }
 }
